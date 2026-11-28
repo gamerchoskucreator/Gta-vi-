@@ -137,6 +137,9 @@ class InputManager {
   }
 
   private handlePointerDown = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      this.setMode('touch');
+    }
     if (e.button === 2) this.mouseRightDown = true;
   };
 

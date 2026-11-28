@@ -1,3 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">Meridian: Open Horizon</string>
+    <string name="title_activity_main">Meridian: Open Horizon</string>
+    <string name="package_name">com.meridian.openhorizon</string>
+    <string name="custom_url_scheme">com.meridian.openhorizon</string>
 </resources>

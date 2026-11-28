@@ -6,6 +6,7 @@ import {
   OnlineDirectoryUser,
   SocialNotification,
 } from '../types/multiplayer';
+import { getBackendHttpOrigin, getBackendWsUrl } from './apiOrigin';
 
 const FRIENDS_KEY = 'meridian_social_friends_v1';
 const DM_KEY = 'meridian_social_dms_v1';
@@ -140,8 +141,7 @@ class SocialClient {
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+    const ws = new WebSocket(getBackendWsUrl());
     this.ws = ws;
 
     ws.onopen = () => {
@@ -305,7 +305,7 @@ class SocialClient {
 
   async searchDirectory(query: string): Promise<OnlineDirectoryUser[]> {
     try {
-      const res = await fetch(`/api/social/search?q=${encodeURIComponent(query)}`);
+      const res = await fetch(`${getBackendHttpOrigin()}/api/social/search?q=${encodeURIComponent(query)}`);
       if (!res.ok) return [];
       const data = (await res.json()) as { users: OnlineDirectoryUser[] };
       return (data.users || []).filter((u) => u.friendCode !== this.friendCode);
@@ -318,7 +318,7 @@ class SocialClient {
     if (this.friends.length === 0) return;
     try {
       const codes = this.friends.map((f) => f.friendCode).join(',');
-      const res = await fetch(`/api/social/status?codes=${encodeURIComponent(codes)}`);
+      const res = await fetch(`${getBackendHttpOrigin()}/api/social/status?codes=${encodeURIComponent(codes)}`);
       if (!res.ok) return;
       const data = (await res.json()) as { users: OnlineDirectoryUser[] };
       const map = new Map(data.users.map((u) => [u.friendCode, u]));

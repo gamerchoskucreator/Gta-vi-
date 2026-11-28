@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar } from '@capacitor/status-bar';
 import { DEFAULT_SETTINGS, SHOPS } from './data/gameData';
 import { audioEngine } from './engine/audio';
 import { createInitialSave, GameEngine } from './engine/GameEngine';
@@ -113,6 +116,48 @@ export default function App() {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3400);
   }, []);
+
+  const activeModalRef = useRef<ActiveModal>(activeModal);
+  const screenRef = useRef<'menu' | 'playing'>(screen);
+  const lastBackPressRef = useRef<number>(0);
+
+  useEffect(() => {
+    activeModalRef.current = activeModal;
+  }, [activeModal]);
+
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+
+  // Capacitor Native Android Lifecycle: Fullscreen StatusBar & Back Button Protection
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    StatusBar.setBackgroundColor({ color: '#0b0f17' }).catch(() => {});
+    StatusBar.hide().catch(() => {});
+
+    const backListenerPromise = CapacitorApp.addListener('backButton', () => {
+      if (activeModalRef.current !== null) {
+        setActiveModal(null);
+        return;
+      }
+      if (screenRef.current === 'playing') {
+        setActiveModal({ type: 'pause' });
+        return;
+      }
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        CapacitorApp.exitApp().catch(() => {});
+      } else {
+        lastBackPressRef.current = now;
+        pushToast('Press back again to exit Meridian: Open Horizon');
+      }
+    });
+
+    return () => {
+      backListenerPromise.then((h) => h.remove()).catch(() => {});
+    };
+  }, [pushToast]);
 
   // Real-time Social, DM & WebRTC Call Client
   useEffect(() => {

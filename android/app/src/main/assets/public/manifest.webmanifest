@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Meridian: Open Horizon",
+  "short_name": "Meridian",
+  "description": "Open-world 3D mobile and controller city sandbox game.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

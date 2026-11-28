@@ -10,6 +10,7 @@ import {
   SharedVehicleState,
 } from '../types/multiplayer';
 import { auth } from './firebase';
+import { getBackendHttpOrigin, getBackendWsUrl } from './apiOrigin';
 
 export interface MultiplayerEvents {
   onStatusChange?: (status: 'disconnected' | 'connecting' | 'connected' | 'error', detail?: string) => void;
@@ -56,7 +57,7 @@ class MultiplayerClient {
 
   async listServers(): Promise<ServerInfo[]> {
     const start = performance.now();
-    const res = await fetch('/api/servers');
+    const res = await fetch(`${getBackendHttpOrigin()}/api/servers`);
     if (!res.ok) {
       throw new Error(`Server list unavailable (${res.status})`);
     }
@@ -87,7 +88,7 @@ class MultiplayerClient {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch('/api/servers', {
+    const res = await fetch(`${getBackendHttpOrigin()}/api/servers`, {
       method: 'POST',
       headers,
       body: JSON.stringify(opts),
@@ -113,8 +114,7 @@ class MultiplayerClient {
     this.events.onStatusChange?.('connecting');
 
     const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : undefined;
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${proto}//${window.location.host}/ws`;
+    const wsUrl = getBackendWsUrl();
 
     const ws = new WebSocket(wsUrl);
     this.ws = ws;
