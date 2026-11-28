@@ -1,0 +1,6 @@
+{
+  "name": "Meridian: Open Horizon",
+  "description": "A playable 3D open-world mobile and controller action sandbox city with enterable buildings, traffic, NPCs, missions, weather, and GPS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

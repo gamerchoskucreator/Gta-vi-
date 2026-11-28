@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "UserProfilePublic": {
+      "title": "UserProfilePublic",
+      "description": "Publicly visible player profile metadata without PII (no email or phone).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "friendCode": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^[A-Z0-9\\-]+$" },
+        "googleLinked": { "type": "boolean" },
+        "facebookLinked": { "type": "boolean" },
+        "onlineServerId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "friendCode", "googleLinked", "facebookLinked", "createdAt", "updatedAt"]
+    },
+    "UserPrivateSave": {
+      "title": "UserPrivateSave",
+      "description": "Private player account info and cloud save progression restricted strictly to the owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "cash": { "type": "number" },
+        "health": { "type": "number" },
+        "armor": { "type": "number" },
+        "stamina": { "type": "number" },
+        "timeOfDay": { "type": "number" },
+        "dayCount": { "type": "number" },
+        "weather": { "type": "string", "maxLength": 32 },
+        "activeVehicleId": { "type": "string", "maxLength": 64 },
+        "ownedClothingIds": { "type": "array", "items": { "type": "string" } },
+        "savedOutfits": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "cash", "health", "stamina", "updatedAt"]
+    },
+    "FriendLink": {
+      "title": "FriendLink",
+      "description": "Saved friend entry in a user's friend list.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "friendCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendUid", "displayName", "friendCode", "addedAt"]
+    },
+    "MultiplayerServerMeta": {
+      "title": "MultiplayerServerMeta",
+      "description": "Registered multiplayer room metadata for server browser.",
+      "type": "object",
+      "properties": {
+        "serverId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "region": { "type": "string", "enum": ["Asia", "India", "Europe", "North America"] },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "isPrivate": { "type": "boolean" },
+        "maxPlayers": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["serverId", "name", "region", "hostUid", "hostName", "isPrivate", "maxPlayers", "createdAt", "updatedAt"]
+    },
+    "FriendCodeLookup": {
+      "title": "FriendCodeLookup",
+      "description": "Direct get-only lookup mapping uppercase friend codes to player UID and display name.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "friendCode": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^[A-Z0-9\\-]+$" }
+      },
+      "required": ["uid", "displayName", "friendCode"]
+    }
+  },
+  "firestore": {
+    "/usersPublic/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfilePublic" },
+      "description": "Public player directory profile without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateSave" },
+      "description": "Owner-only cloud save and account metadata."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendLink" },
+      "description": "Owner-only friend bookmarks."
+    },
+    "/servers/{serverId}": {
+      "schema": { "$ref": "#/entities/MultiplayerServerMeta" },
+      "description": "Multiplayer room directory entries."
+    },
+    "/friendCodes/{code}": {
+      "schema": { "$ref": "#/entities/FriendCodeLookup" },
+      "description": "Direct friend code lookup entries (get-only, list disabled)."
+    }
+  }
+}
