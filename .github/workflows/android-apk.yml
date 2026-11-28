@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - master
+    paths-ignore:
+      - 'builds/**'
   workflow_dispatch:
 
 permissions:
@@ -69,6 +71,22 @@ jobs:
           test -s builds/MyGame.apk
           ls -lh builds/MyGame.apk
           unzip -t builds/MyGame.apk | tail -n 5
+
+      - name: Commit builds/MyGame.apk to Repository Files
+        run: |
+          SIZE_BYTES=$(stat -c%s builds/MyGame.apk)
+          if [ "$SIZE_BYTES" -lt 99614720 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f builds/MyGame.apk
+            if ! git diff --cached --quiet; then
+              git commit -m "Build Android APK builds/MyGame.apk [skip ci]"
+              git pull --rebase origin "${GITHUB_REF_NAME}" || true
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+            fi
+          else
+            echo "APK is >= 95 MB ($SIZE_BYTES bytes); skipping repo commit to avoid GitHub 100 MB push limit (available in Releases)."
+          fi
 
       - name: Upload APK Workflow Artifact
         uses: actions/upload-artifact@v4
