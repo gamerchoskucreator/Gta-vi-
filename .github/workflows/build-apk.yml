@@ -78,6 +78,10 @@ jobs:
             echo "::error::APK verification failed: AndroidManifest.xml missing from $APK_FILE"
             exit 1
           fi
+          if ! unzip -l "$APK_FILE" | grep -qE "classes[0-9]*\.dex"; then
+            echo "::error::APK verification failed: DEX bytecode missing from $APK_FILE"
+            exit 1
+          fi
           APK_NAME=$(basename "$APK_FILE")
           APK_BYTES=$(stat -c%s "$APK_FILE")
           APK_HUMAN=$(ls -lh "$APK_FILE" | awk '{print $5}')
@@ -89,24 +93,36 @@ jobs:
       - name: Upload APK as GitHub Actions Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyGame-Android-APK
+          name: MyGame-APK
           path: ${{ steps.verify_apk.outputs.apk_path }}
-          retention-days: 30
+          retention-days: 14
           if-no-files-found: error
 
-      - name: Publish APK to GitHub Release (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish MyGame.apk to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          RELEASE_APK="MyGame-${TAG}.apk"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+            RELEASE_TITLE="Android APK Build #${{ github.run_number }} (${TAG})"
+          elif [ "${{ github.run_attempt }}" -gt 1 ]; then
+            TAG="android-build-${{ github.run_number }}-attempt-${{ github.run_attempt }}"
+            RELEASE_TITLE="Android APK Build #${{ github.run_number }} (Attempt ${{ github.run_attempt }})"
+          else
+            TAG="android-build-${{ github.run_number }}"
+            RELEASE_TITLE="Android APK Build #${{ github.run_number }}"
+          fi
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "::error::GitHub Release '$TAG' already exists. Stopping without overwriting or deleting the existing release."
             exit 1
           fi
-          cp "${{ steps.verify_apk.outputs.apk_path }}" "$RELEASE_APK"
-          gh release create "$TAG" "$RELEASE_APK" \
-            --title "Meridian: Open Horizon $TAG" \
-            --notes "Automated Android Debug APK build for tag $TAG ($RELEASE_APK, ${{ steps.verify_apk.outputs.apk_size }})." \
-            --verify-tag
+
+          cp "${{ steps.verify_apk.outputs.apk_path }}" "MyGame.apk"
+          cmp -s "${{ steps.verify_apk.outputs.apk_path }}" "MyGame.apk"
+
+          gh release create "$TAG" "MyGame.apk" \
+            --target "${{ github.sha }}" \
+            --title "$RELEASE_TITLE" \
+            --notes "Automated Android Debug APK build from commit ${{ github.sha }} (source: ${{ steps.verify_apk.outputs.apk_name }}, size: ${{ steps.verify_apk.outputs.apk_size }})." \
+            --latest
